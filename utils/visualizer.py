@@ -1,13 +1,12 @@
 import open3d as o3d
 import trimesh
 import numpy as np
-import pymesh       
+import pymesh
 import trimesh
 import torch
-import pytorch3d
 from tqdm import tqdm
 from utils.output_xyz import output_xyz
-from pytorch3d.transforms.transform3d import Transform3d
+from tpu_utils import axis_angle_to_matrix, transform_points
 
 
 def intersect(p1, p2, p3, p4):
@@ -179,16 +178,16 @@ def visualize(cnc_parameters, all_points, out_dir):
 
 
    for i in range(drill_xy.shape[0]):
-      R_M = pytorch3d.transforms.axis_angle_to_matrix(drill_rot_param[i])
-      rot = Transform3d().rotate(R_M)      
+      R_M = axis_angle_to_matrix(drill_rot_param[i].unsqueeze(0))[0]
       R_M_inv = torch.from_numpy(np.linalg.inv(R_M.numpy()))
-      rot_inv = Transform3d().rotate(R_M_inv)
-      current = pymesh.form_mesh((rot.transform_points(torch.Tensor(current.vertices))).numpy(), np.array(current.faces))
+      verts = torch.Tensor(current.vertices).unsqueeze(0)
+      current = pymesh.form_mesh(transform_points(verts, R_M.unsqueeze(0))[0].numpy(), np.array(current.faces))
       r = drill_radius[i][0]
       cylinder_drill = pymesh.generate_cylinder(drill_xyz[i,0],torch.Tensor([0,0,1]), r, r, num_segments=16)
-      
+
       current = pymesh.boolean(current, cylinder_drill, operation="difference", engine ="cork")
-      current = pymesh.form_mesh((rot_inv.transform_points(torch.Tensor(current.vertices))).numpy(), np.array(current.faces))
+      verts = torch.Tensor(current.vertices).unsqueeze(0)
+      current = pymesh.form_mesh(transform_points(verts, R_M_inv.unsqueeze(0))[0].numpy(), np.array(current.faces))
       
 
 
@@ -205,14 +204,13 @@ def visualize(cnc_parameters, all_points, out_dir):
       vertices,faces = get_mesh(trajectory, radius)
       mesh_2d = pymesh.form_mesh(np.array(vertices), np.array(faces))
 
-      R_M = pytorch3d.transforms.axis_angle_to_matrix(mill_rot_param[j])
-      rot = Transform3d().rotate(R_M)
+      R_M = axis_angle_to_matrix(mill_rot_param[j].unsqueeze(0))[0]
       R_M_inv = torch.from_numpy(np.linalg.inv(R_M.numpy()))
-      rot_inv = Transform3d().rotate(R_M_inv)
 
 
 
-      current = pymesh.form_mesh((rot.transform_points(torch.Tensor(current.vertices))).numpy(), np.array(current.faces))
+      verts = torch.Tensor(current.vertices).unsqueeze(0)
+      current = pymesh.form_mesh(transform_points(verts, R_M.unsqueeze(0))[0].numpy(), np.array(current.faces))
 
 
 
@@ -248,7 +246,8 @@ def visualize(cnc_parameters, all_points, out_dir):
 
 
       
-      current = pymesh.form_mesh((rot_inv.transform_points(torch.Tensor(current.vertices))).numpy(), np.array(current.faces))
+      verts = torch.Tensor(current.vertices).unsqueeze(0)
+      current = pymesh.form_mesh(transform_points(verts, R_M_inv.unsqueeze(0))[0].numpy(), np.array(current.faces))
 
    current = extract_largest_component(current)
    pymesh.save_mesh(out_dir+'.ply', current, ascii=True)
@@ -376,11 +375,12 @@ def visualize_old(cnc_parameters, all_points, out_dir):
 
 
    for i in range(drill_xy.shape[0]):
-      R_M_inv = pytorch3d.transforms.axis_angle_to_matrix(-drill_rot_param[i])
-      rot_inv = Transform3d().rotate(R_M_inv)
+      R_M_inv = axis_angle_to_matrix((-drill_rot_param[i]).unsqueeze(0))[0]
       r = drill_radius[i][0]
-      cylinder_drill = pymesh.generate_cylinder(rot_inv.transform_points(drill_xyz[i,0].unsqueeze(0))[0], rot_inv.transform_points((drill_xyz[i,0]+torch.Tensor([0,0,1])).unsqueeze(0))[0], r, r, num_segments=16)
-      
+      pt0 = transform_points(drill_xyz[i,0].unsqueeze(0).unsqueeze(0), R_M_inv.unsqueeze(0))[0, 0]
+      pt1 = transform_points((drill_xyz[i,0]+torch.Tensor([0,0,1])).unsqueeze(0).unsqueeze(0), R_M_inv.unsqueeze(0))[0, 0]
+      cylinder_drill = pymesh.generate_cylinder(pt0, pt1, r, r, num_segments=16)
+
       current = pymesh.boolean(current, cylinder_drill, operation="difference", engine ="cork")
    
 
@@ -398,13 +398,12 @@ def visualize_old(cnc_parameters, all_points, out_dir):
       vertices,faces = get_mesh(trajectory, radius)
       mesh_2d = pymesh.form_mesh(np.array(vertices), np.array(faces))
 
-      R_M = pytorch3d.transforms.axis_angle_to_matrix(mill_rot_param[j])
-      rot = Transform3d().rotate(R_M)
-      R_M_inv = pytorch3d.transforms.axis_angle_to_matrix(-mill_rot_param[j])
-      rot_inv = Transform3d().rotate(R_M_inv)
+      R_M = axis_angle_to_matrix(mill_rot_param[j].unsqueeze(0))[0]
+      R_M_inv = axis_angle_to_matrix((-mill_rot_param[j]).unsqueeze(0))[0]
 
 
-      initial = pymesh.form_mesh((rot.transform_points(torch.Tensor(initial.vertices))).numpy(), np.array(initial.faces))
+      verts = torch.Tensor(initial.vertices).unsqueeze(0)
+      initial = pymesh.form_mesh(transform_points(verts, R_M.unsqueeze(0))[0].numpy(), np.array(initial.faces))
 
 
 
@@ -440,7 +439,8 @@ def visualize_old(cnc_parameters, all_points, out_dir):
 
 
       
-      diff = pymesh.form_mesh((rot_inv.transform_points(torch.Tensor(diff.vertices))).numpy(), np.array(diff.faces))
+      verts = torch.Tensor(diff.vertices).unsqueeze(0)
+      diff = pymesh.form_mesh(transform_points(verts, R_M_inv.unsqueeze(0))[0].numpy(), np.array(diff.faces))
       pymesh.save_mesh(out_dir+'diff_'+str(j)+'.ply', diff, ascii=True)
       diffs.append(diff)
 

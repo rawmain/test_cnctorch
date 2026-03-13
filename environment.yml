@@ -1,0 +1,27 @@
+name: cncnet-tpu
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - numpy>=1.24.0,<2.0.0
+  - h5py>=3.8.0
+  - tqdm>=4.65.0
+  - pip
+  - pip:
+      # PyTorch and XLA for TPU (must match versions)
+      # The [tpu] extra installs libtpu and other TPU runtime deps
+      - torch==2.6.0
+      - torch_xla[tpu]==2.6.0
+      - -f https://storage.googleapis.com/libtpu-releases/index.html
+      - -f https://storage.googleapis.com/libtpu-wheels/index.html
+
+      # 3D geometry and mesh processing
+      - open3d>=0.17.0
+      - trimesh>=3.21.0
+      - pymesh2>=0.3
+      - plyfile>=0.9
+
+      # SDF and marching cubes
+      - pysdf>=0.1.9
+      - PyMCubes>=0.1.4

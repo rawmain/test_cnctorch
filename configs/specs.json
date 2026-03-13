@@ -1,7 +1,8 @@
 {
-    "Description" : "This experiment learns a shape representation for CAD shapes ",
+    "Description" : "This experiment learns a shape representation for CAD shapes (TPU v4-32 distributed)",
     "NetworkArch" : "capri",
     "NumEpochs" : 100,
+    "BatchSize" : 1,
     "SnapshotFrequency" : 100,
     "AdditionalSnapshots" : [ 100, 500 ],
     "LearningRateSchedule" : [

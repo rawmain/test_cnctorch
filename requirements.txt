@@ -1,0 +1,29 @@
+# CNC-Net TPU v4-32 dependencies
+# Install on a TPU VM with Python 3.10
+
+# PyTorch and XLA (must match versions exactly)
+# On TPU VM, install via:
+#   pip install torch==2.6.0 'torch_xla[tpu]==2.6.0' \
+#     -f https://storage.googleapis.com/libtpu-releases/index.html \
+#     -f https://storage.googleapis.com/libtpu-wheels/index.html
+torch==2.6.0
+torch_xla[tpu]==2.6.0
+
+# Core scientific computing
+numpy>=1.24.0,<2.0.0
+
+# 3D geometry and mesh processing
+open3d>=0.17.0
+trimesh>=3.21.0
+pymesh2>=0.3
+plyfile>=0.9
+
+# Signed distance functions and marching cubes
+pysdf>=0.1.9
+PyMCubes>=0.1.4
+
+# Data loading
+h5py>=3.8.0
+
+# Utilities
+tqdm>=4.65.0
